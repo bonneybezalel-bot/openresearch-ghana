@@ -1,8 +1,13 @@
+
 import streamlit as st
 import pandas as pd
 
+from database import create_table, save_source, get_sources
+
 
 def show_literature_review_manager():
+
+    create_table()
 
     st.title("📚 Literature Review Manager")
 
@@ -10,9 +15,6 @@ def show_literature_review_manager():
         "Record, organise and review academic sources "
         "in one place."
     )
-
-    if "sources" not in st.session_state:
-        st.session_state.sources = []
 
     st.header("Add a Research Source")
 
@@ -40,12 +42,18 @@ def show_literature_review_manager():
         submitted = st.form_submit_button("Save Research Source")
 
         if submitted:
+
             if not title.strip() or not authors.strip():
-                st.error("Please provide at least the title and author(s).")
+
+                st.error(
+                    "Please provide at least the title and author(s)."
+                )
+
             else:
+
                 source = {
-                    "Title": title,
-                    "Authors": authors,
+                    "Title": title.strip(),
+                    "Authors": authors.strip(),
                     "Year": year,
                     "Publication": publication,
                     "DOI / URL": doi,
@@ -56,31 +64,38 @@ def show_literature_review_manager():
                     "Limitations": limitations
                 }
 
-                st.session_state.sources.append(source)
-                st.success("Research source added successfully!")
+                save_source(source)
+
+                st.success("Research source saved successfully!")
 
     st.divider()
 
     st.header("Your Literature Review Library")
 
-    if st.session_state.sources:
+    df = get_sources()
 
-        df = pd.DataFrame(st.session_state.sources)
+    if not df.empty:
 
         st.metric("Total Sources Recorded", len(df))
 
         st.dataframe(
-            df[["Title", "Authors", "Year", "Publication"]],
+            df[["title", "authors", "year", "publication"]],
             use_container_width=True,
             hide_index=True
         )
 
         st.subheader("Source Details")
 
-        for source in st.session_state.sources:
-            with st.expander(source["Title"]):
+        for _, source in df.iterrows():
+
+            with st.expander(source["title"]):
+
                 for field, value in source.items():
-                    st.markdown(f"**{field}:** {value or 'Not provided'}")
+
+                    st.markdown(
+                        f"**{field.replace('_', ' ').title()}:** "
+                        f"{value if pd.notna(value) and value != '' else 'Not provided'}"
+                    )
 
         csv_data = df.to_csv(index=False).encode("utf-8")
 
@@ -92,6 +107,7 @@ def show_literature_review_manager():
         )
 
     else:
+
         st.info(
             "No research sources have been added yet. "
             "Use the form above to record your first source."
@@ -100,4 +116,3 @@ def show_literature_review_manager():
     st.divider()
 
     st.caption("OpenResearch Ghana | Literature Review Manager")
-
