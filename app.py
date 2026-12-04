@@ -1,96 +1,102 @@
-
 import streamlit as st
+import pandas as pd
 
-st.set_page_config(
-    page_title="OpenResearch Ghana",
-    page_icon="📚",
-    layout="wide"
-)
 
-st.title("📚 OpenResearch Ghana")
+def show_literature_review_manager():
 
-st.subheader("Making academic research more accessible and organised.")
-
-st.write(
-    "Welcome to OpenResearch Ghana. "
-    "Our goal is to provide practical tools that support "
-    "students and researchers throughout the research process."
-)
-
-st.info(
-    "We are currently developing our first tool: "
-    "the Literature Review Manager."
-)
-
-st.header("Research Tools")
-
-st.markdown("""
-- 📖 Literature Review Manager — Coming soon
-- 💡 Research Topic Assistant — Planned
-- 🧩 Research Framework Builder — Planned
-- 📝 Questionnaire Builder — Planned
-- 📊 Data Analysis Assistant — Planned
-""")
-
-st.divider()
-
-st.caption("OpenResearch Ghana | An open-source research project")
-
-import streamlit as st
-
-st.set_page_config(
-    page_title="OpenResearch Ghana",
-    page_icon="📚",
-    layout="wide"
-)
-
-st.sidebar.title("📚 OpenResearch Ghana")
-
-page = st.sidebar.radio(
-    "Navigation",
-    [
-        "Home",
-        "Literature Review Manager"
-    ]
-)
-
-if page == "Home":
-
-    st.title("📚 OpenResearch Ghana")
-
-    st.subheader(
-        "Making academic research more accessible and organised."
-    )
+    st.title("📚 Literature Review Manager")
 
     st.write(
-        "Welcome to OpenResearch Ghana. "
-        "Our goal is to provide practical tools that support "
-        "students and researchers throughout the research process."
+        "Record, organise and review academic sources "
+        "in one place."
     )
 
-    st.info(
-        "Our first research tool is now available: "
-        "the Literature Review Manager."
-    )
+    if "sources" not in st.session_state:
+        st.session_state.sources = []
 
-    st.header("Research Tools")
+    st.header("Add a Research Source")
 
-    st.markdown("""
-    - 📖 Literature Review Manager — Available
-    - 💡 Research Topic Assistant — Planned
-    - 🧩 Research Framework Builder — Planned
-    - 📝 Questionnaire Builder — Planned
-    - 📊 Data Analysis Assistant — Planned
-    """)
+    with st.form("source_form"):
+
+        title = st.text_input("Article or Research Title")
+        authors = st.text_input("Author(s)")
+
+        year = st.number_input(
+            "Year of Publication",
+            min_value=1900,
+            max_value=2100,
+            value=2026
+        )
+
+        publication = st.text_input("Journal or Publisher")
+        doi = st.text_input("DOI or Source URL")
+
+        aim = st.text_area("Research Aim or Objective")
+        methodology = st.text_area("Research Methodology")
+        findings = st.text_area("Key Findings")
+        themes = st.text_area("Key Themes")
+        limitations = st.text_area("Research Limitations")
+
+        submitted = st.form_submit_button("Save Research Source")
+
+        if submitted:
+            if not title.strip() or not authors.strip():
+                st.error("Please provide at least the title and author(s).")
+            else:
+                source = {
+                    "Title": title,
+                    "Authors": authors,
+                    "Year": year,
+                    "Publication": publication,
+                    "DOI / URL": doi,
+                    "Research Aim": aim,
+                    "Methodology": methodology,
+                    "Key Findings": findings,
+                    "Key Themes": themes,
+                    "Limitations": limitations
+                }
+
+                st.session_state.sources.append(source)
+                st.success("Research source added successfully!")
 
     st.divider()
 
-    st.caption(
-        "OpenResearch Ghana | An open-source research project"
-    )
+    st.header("Your Literature Review Library")
 
-elif page == "Literature Review Manager":
+    if st.session_state.sources:
 
-    from research_tools.literature_review import *
+        df = pd.DataFrame(st.session_state.sources)
 
+        st.metric("Total Sources Recorded", len(df))
 
+        st.dataframe(
+            df[["Title", "Authors", "Year", "Publication"]],
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.subheader("Source Details")
+
+        for source in st.session_state.sources:
+            with st.expander(source["Title"]):
+                for field, value in source.items():
+                    st.markdown(f"**{field}:** {value or 'Not provided'}")
+
+        csv_data = df.to_csv(index=False).encode("utf-8")
+
+        st.download_button(
+            label="Download Literature Review Records (CSV)",
+            data=csv_data,
+            file_name="literature_review_records.csv",
+            mime="text/csv"
+        )
+
+    else:
+        st.info(
+            "No research sources have been added yet. "
+            "Use the form above to record your first source."
+        )
+
+    st.divider()
+
+    st.caption("OpenResearch Ghana | Literature Review Manager")
